@@ -1,0 +1,90 @@
+Documentación Técnica y Manual de Usuario - ProviEmplea
+1. Descripción General del Sistema
+ProviEmplea es una plataforma web Full-Stack diseñada bajo el concepto de "CV Ciego" y búsqueda inversa de talento. El sistema permite registrar perfiles profesionales, listarlos, filtrarlos en tiempo real, actualizarlos y eliminarlos de forma segura mediante un borrado lógico, cumpliendo al 100% con las operaciones CRUD y el consumo de API RESTful.
+
+El proyecto está dividido en dos grandes ecosistemas:
+
+Backend (Motor y API): Construido con Node.js y Express, conectado a una base de datos MySQL.
+
+Frontend (Interfaz Gráfica): Construido con React (Vite), enfocado en la usabilidad, respuestas dinámicas en tiempo real y arquitectura de componentes.
+
+2. Explicación de los Módulos del Sistema
+A. Módulo Backend (El Motor)
+Este módulo se encarga de procesar la lógica de negocio, asegurar la plataforma y hablar con la base de datos.
+
+server.js (Punto de Entrada y Seguridad): Es el corazón del backend. Aquí se levanta el servidor en el puerto 3000. Incluye librerías de seguridad empresarial como helmet, control de tráfico con express-rate-limit para evitar saturación de peticiones, y cors configurado específicamente para permitir que el Frontend de React se comunique con la API sin ser bloqueado por el navegador.
+
+config/database.js: Archivo dedicado exclusivamente a establecer la conexión con MySQL mediante un "Pool" de conexiones, lo que optimiza el rendimiento del sistema al reciclar conexiones inactivas.
+
+routes/perfilRoutes.js (Enrutador): Es el recepcionista del sistema. Define las rutas exactas a las que el Frontend debe llamar:
+
+POST / -> Para crear un talento.
+
+GET / -> Para listar talentos.
+
+PATCH /:id -> Para actualizar un perfil.
+
+DELETE /:id -> Para eliminar un perfil.
+
+controllers/perfilController.js (Cerebro de Datos): Aquí viven las consultas SQL reales. Contiene las funciones crearPerfil, listarPerfiles (que solo trae los perfiles activos), actualizarPerfil (que inyecta dinámicamente solo los campos modificados) y desactivarPerfil (que aplica el requerimiento estricto de Borrado Lógico, cambiando el estado is_active a FALSE en lugar de destruir la fila en MySQL).
+
+B. Módulo Frontend (La Interfaz del Usuario)
+Este módulo es la cara visible de la aplicación, encargado de brindar una experiencia fluida sin recargar la página.
+
+main.jsx y Navbar.jsx (Enrutamiento): Manejan la navegación entre pantallas usando react-router-dom. Permite saltar entre la vista de Registro y la Red de Talentos de forma instantánea.
+
+pages/Postular.jsx (Formulario de Creación - C del CRUD): Captura los datos del nuevo talento a través de variables de estado (useState). Al enviar el formulario, ejecuta una petición fetch por método POST hacia el backend. Incluye manejo dinámico de errores, mostrando alertas visuales si el backend rechaza los datos.
+
+components/DashboardContainer.jsx (El Centro de Mando): Es el componente más complejo e importante. Realiza múltiples tareas:
+
+Lectura (R del CRUD): Usa useEffect para llamar automáticamente al backend (GET) apenas se carga la pantalla y guardar los datos en memoria.
+
+Edición (U del CRUD): Controla un Modal (ventana emergente) que captura los nuevos valores de un perfil y hace una petición PATCH al backend, actualizando la tarjeta en tiempo real sin recargar la página si la respuesta es exitosa.
+
+Eliminación (D del CRUD): Conecta el botón rojo de las tarjetas con una petición DELETE, confirmando la acción con el usuario y ocultando la tarjeta de la vista mediante filtros de arreglos en JavaScript.
+
+Filtrado Inteligente: Escucha los cambios en el menú lateral. Posee una lógica de normalización de texto que limpia tildes y mayúsculas, permitiendo que la búsqueda por "Sector" sea a prueba de errores de tipeo.
+
+3. Manual de Operación: Encendido, Apagado y Uso
+Para evaluar y probar el sistema localmente, se deben encender ambos módulos de forma independiente usando dos terminales separadas.
+
+Paso 1: Levantar la Base de Datos
+Abre el panel de control de XAMPP.
+
+Presiona "Start" en el módulo de MySQL (y Apache si es necesario). Asegúrate de que el puerto 3306 esté activo.
+
+Paso 2: Encender el Backend (Motor API)
+Abre una terminal y navega hasta la carpeta del motor: cd backend.
+
+Instala dependencias si es la primera vez: npm install.
+
+Ejecuta el comando de encendido:
+
+Bash
+npm run dev
+Validación: La consola debe mostrar Conexión al pool MySQL establecida y API corriendo en el puerto 3000.
+
+Paso 3: Encender el Frontend (Interfaz Visual)
+Abre otra terminal nueva y navega hasta la carpeta de la interfaz: cd frontend.
+
+Instala dependencias si es la primera vez: npm install.
+
+Ejecuta el comando de encendido:
+
+Bash
+npm run dev
+Validación: La consola mostrará un enlace http://localhost:5173/. Haz clic en él para abrir la aplicación en tu navegador.
+
+Paso 4: Apagado del Sistema
+Para detener cualquiera de los servidores, simplemente ve a la terminal correspondiente, presiona la combinación de teclas Ctrl + C, escribe S (o Y) si el sistema te pide confirmación, y presiona Enter.
+
+4. Guía de Pruebas Funcionales (Cómo validar la Rúbrica)
+Para que el profesor pueda comprobar que la aplicación hace exactamente lo que se pide, se sugiere seguir este flujo:
+
+Crear Datos: Navegar a "Ingresar Nuevo Candidato", llenar el formulario y enviarlo. Confirmar que sale la alerta verde de éxito.
+
+Leer y Filtrar: Ir a "Red de Talentos". Verificar que la nueva tarjeta aparece. Escribir un número en "Experiencia mínima" o texto sin tildes en "Sector" y notar cómo las tarjetas se ocultan y muestran en tiempo real.
+
+Actualizar Datos: Hacer clic en "Editar" en cualquier tarjeta. Cambiar el "Titular Profesional" y presionar guardar. Ver cómo el texto cambia inmediatamente en la tarjeta principal.
+
+Borrado Lógico: Hacer clic en "Eliminar" en cualquier tarjeta. Confirmar el cuadro de diálogo. La tarjeta desaparecerá de la pantalla. Si se revisa la base de datos de MySQL directamente, se comprobará que la fila sigue existiendo, pero su campo is_active ahora tiene el valor 0 (FALSE).
